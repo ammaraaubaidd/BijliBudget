@@ -149,15 +149,17 @@
   box-shadow: var(--shadow-md);
 }
 
-/* Gliding active indicator pill */
+/* Gliding active indicator pill — positioned from measured item offsets,
+   so it never exceeds the nav border at the left or right end */
 .navGlide {
   position: absolute;
   top: 6px;
-  left: 6px;
-  height: calc(100% - 12px);
+  bottom: 6px;
+  width: 0;
   border-radius: var(--radius-pill);
   background-color: var(--color-primary-soft);
-  transition: transform 320ms cubic-bezier(0.3, 1.4, 0.4, 1);
+  transition: left 320ms cubic-bezier(0.3, 1.4, 0.4, 1),
+    width 320ms cubic-bezier(0.3, 1.4, 0.4, 1);
   z-index: 0;
   pointer-events: none;
 }

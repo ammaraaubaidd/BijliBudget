@@ -38,9 +38,16 @@ export const LogoRevealScreen: React.FC = () => {
         </div>
         <div className={styles.footerActions}>
           <div className={styles.dots} aria-hidden="true">
-            <span className={`${styles.dot} ${styles.dotActive}`} />
-            <span className={styles.dot} />
-            <span className={styles.dot} />
+            <span className={styles.dotIndicator} />
+            <span className={styles.dotSlot}>
+              <span className={`${styles.dot} ${styles.dotCurrent}`} />
+            </span>
+            <span className={styles.dotSlot}>
+              <span className={styles.dot} />
+            </span>
+            <span className={styles.dotSlot}>
+              <span className={styles.dot} />
+            </span>
           </div>
           <button
             type="button"
@@ -152,11 +159,15 @@ export const OnboardingScreen: React.FC<{ step: 1 | 2 | 3 }> = ({ step }) => {
             </span>
           )}
           <div className={styles.dots} aria-label={`Step ${step} of 3`}>
+            <span
+              className={styles.dotIndicator}
+              style={{ transform: `translateX(${(step - 1) * 21}px)` }}
+              aria-hidden="true"
+            />
             {[1, 2, 3].map((idx) => (
-              <span
-                key={idx}
-                className={`${styles.dot} ${idx === step ? styles.dotActive : ''}`}
-              />
+              <span key={idx} className={styles.dotSlot}>
+                <span className={`${styles.dot} ${idx === step ? styles.dotCurrent : ''}`} />
+              </span>
             ))}
           </div>
         </div>

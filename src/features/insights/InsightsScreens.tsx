@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useLayoutEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { ChevronRight, SlidersHorizontal } from 'lucide-react';
 import { BarChart, HorizontalBreakdown } from '../../components/charts/BarChart';
@@ -15,7 +15,10 @@ import styles from '../shared.module.css';
 export const WhatIfScreen: React.FC = () => {
   const navigate = useNavigate();
   const { state, saveWhatIfScenario } = useAppState();
-  const [hoursReduced, setHoursReduced] = useState(2);
+  /* Raw value tracks the thumb continuously for smooth dragging;
+     the scenario is computed on half-hour steps. */
+  const [hoursRaw, setHoursRaw] = useState(2);
+  const hoursReduced = Math.round(hoursRaw * 2) / 2;
 
   const ac = state.appliances.find((a) => a.type === 'ac') ?? state.appliances[0];
   const currentBill = state.readings[0]?.estimatedBill ?? 4820;
@@ -62,11 +65,11 @@ export const WhatIfScreen: React.FC = () => {
             type="range"
             min={0}
             max={4}
-            step={0.5}
-            value={hoursReduced}
-            onChange={(e) => setHoursReduced(Number(e.target.value))}
+            step={0.01}
+            value={hoursRaw}
+            onChange={(e) => setHoursRaw(Number(e.target.value))}
             className={styles.slider}
-            style={{ '--fill': `${(hoursReduced / 4) * 100}%` } as React.CSSProperties}
+            style={{ '--fill': `${(hoursRaw / 4) * 100}%` } as React.CSSProperties}
             aria-valuetext={`${hoursReduced} hours a day`}
           />
           <div className={styles.rowBetween} style={{ marginTop: 6 }}>
@@ -114,6 +117,16 @@ export const UsageInsightsScreen: React.FC = () => {
   const { state } = useAppState();
   const [months, setMonths] = useState<3 | 6 | 12>(6);
 
+  /* Sliding highlight pill measured from the real tab buttons */
+  const tabRefs = React.useRef<Record<number, HTMLButtonElement | null>>({});
+  const [pill, setPill] = React.useState<{ left: number; width: number } | null>(null);
+
+  useLayoutEffect(() => {
+    const el = tabRefs.current[months];
+    if (!el) return;
+    setPill({ left: el.offsetLeft, width: el.offsetWidth });
+  }, [months]);
+
   const chartData = useMemo(() => {
     const latest = state.readings[0];
     const all = [
@@ -146,10 +159,20 @@ export const UsageInsightsScreen: React.FC = () => {
       showBottomNav
       headerRight={
         <div className={styles.periodTabs} role="tablist" aria-label="Chart period">
+          {pill && (
+            <span
+              className={styles.periodPill}
+              style={{ left: pill.left, width: pill.width }}
+              aria-hidden="true"
+            />
+          )}
           {([3, 6, 12] as const).map((p) => (
             <button
               key={p}
               type="button"
+              ref={(el) => {
+                tabRefs.current[p] = el;
+              }}
               role="tab"
               aria-selected={months === p}
               className={`${styles.periodTab} ${months === p ? styles.periodTabActive : ''}`}
