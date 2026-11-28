@@ -20,10 +20,18 @@
 }
 
 .dots {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+/* Fixed-size slots so sibling dots never shift while the pill slides */
+.dotSlot {
+  width: 21px;
+  height: 7px;
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 8px;
 }
 
 .dot {
@@ -31,13 +39,24 @@
   height: 7px;
   border-radius: 50%;
   background-color: var(--color-border-strong);
-  transition: width var(--transition-fast), background-color var(--transition-fast);
+  transition: opacity 240ms ease;
 }
 
-.dotActive {
-  width: 20px;
+/* The active slot's dot hides beneath the sliding pill */
+.dotCurrent {
+  opacity: 0;
+}
+
+/* Sliding pill that morphs into the active dot's position */
+.dotIndicator {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 21px;
+  height: 7px;
   border-radius: var(--radius-pill);
   background-color: var(--color-primary);
+  transition: transform 320ms cubic-bezier(0.3, 1.4, 0.4, 1);
 }
 
 .skipLink {
@@ -67,6 +86,49 @@
   display: flex;
   flex-direction: column;
   gap: var(--space-3);
+}
+
+/* Staggered entrance each time a step mounts */
+.onboardBody > * {
+  animation: riseIn 340ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
+}
+
+.onboardBody > *:nth-child(1) {
+  animation-delay: 30ms;
+}
+
+.onboardBody > *:nth-child(2) {
+  animation-delay: 90ms;
+}
+
+.onboardBody > *:nth-child(3) {
+  animation-delay: 150ms;
+}
+
+.onboardBody > *:nth-child(4) {
+  animation-delay: 210ms;
+}
+
+@keyframes riseIn {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .onboardBody > *,
+  .footerActions {
+    animation: none;
+  }
+
+  .dotIndicator {
+    transition: none;
+  }
 }
 
 .headline {

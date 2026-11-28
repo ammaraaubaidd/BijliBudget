@@ -1,4 +1,4 @@
-import React, { useEffect } from 'react';
+import React, { useEffect, useLayoutEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Info, Lightbulb, ShieldCheck } from 'lucide-react';
 import { AppShell } from '../../components/layout/AppShell';
@@ -14,10 +14,49 @@ import { PillBadge } from '../../components/ui/PillBadge';
 import { useAppState } from '../../state/AppContext';
 import styles from './onboarding.module.css';
 
+/*
+ * Sliding step-dot indicator. Each step is a separate route, so the dots
+ * remount on every navigation; remembering the previous step module-wide
+ * lets the pill animate from the old slot to the new one on mount.
+ */
+let lastDotStep = 1;
+
+const StepDots: React.FC<{ step: number; label?: string; ariaHidden?: boolean }> = ({
+  step,
+  label,
+  ariaHidden,
+}) => {
+  const [dotX, setDotX] = useState((lastDotStep - 1) * 21);
+
+  useLayoutEffect(() => {
+    const id = requestAnimationFrame(() =>
+      requestAnimationFrame(() => {
+        setDotX((step - 1) * 21);
+        lastDotStep = step;
+      })
+    );
+    return () => cancelAnimationFrame(id);
+  }, [step]);
+
+  return (
+    <div className={styles.dots} aria-label={label} aria-hidden={ariaHidden || undefined}>
+      <span
+        className={styles.dotIndicator}
+        style={{ transform: `translateX(${dotX}px)` }}
+        aria-hidden="true"
+      />
+      {[1, 2, 3].map((idx) => (
+        <span key={idx} className={styles.dotSlot}>
+          <span className={`${styles.dot} ${idx === step ? styles.dotCurrent : ''}`} />
+        </span>
+      ))}
+    </div>
+  );
+};
+
 /* Screen 01: Animated BijliBudget logo reveal */
 export const LogoRevealScreen: React.FC = () => {
   const navigate = useNavigate();
-
   useEffect(() => {
     const prefersReduced =
       typeof window !== 'undefined' &&
@@ -37,11 +76,7 @@ export const LogoRevealScreen: React.FC = () => {
           <AnimatedLogo />
         </div>
         <div className={styles.footerActions}>
-          <div className={styles.dots} aria-hidden="true">
-            <span className={`${styles.dot} ${styles.dotActive}`} />
-            <span className={styles.dot} />
-            <span className={styles.dot} />
-          </div>
+          <StepDots step={1} ariaHidden />
           <button
             type="button"
             className={styles.skipLink}
@@ -104,10 +139,34 @@ const STEPS: Record<1 | 2 | 3, OnboardingStepConfig> = {
 };
 
 /* Screens 02, 03, 04 */
+let lastOnboardStep = 1;
+
 export const OnboardingScreen: React.FC<{ step: 1 | 2 | 3 }> = ({ step }) => {
   const navigate = useNavigate();
   const { completeOnboarding } = useAppState();
   const cfg = STEPS[step];
+
+  /*
+   * Directional slide: each step remounts, so the card starts offset toward
+   * the direction it came from and eases into place (forward = from the
+   * right, back = from the left). The dot pill slides with it.
+   */
+  const [entered, setEntered] = useState(() => {
+    const prefersReduced =
+      typeof window !== 'undefined' &&
+      window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    return prefersReduced;
+  });
+
+  useLayoutEffect(() => {
+    const id = requestAnimationFrame(() =>
+      requestAnimationFrame(() => {
+        setEntered(true);
+        lastOnboardStep = step;
+      })
+    );
+    return () => cancelAnimationFrame(id);
+  }, [step]);
 
   const handleSkip = () => {
     completeOnboarding();
@@ -127,7 +186,15 @@ export const OnboardingScreen: React.FC<{ step: 1 | 2 | 3 }> = ({ step }) => {
       showBack={step > 1}
       headerRight={<PillBadge tone="blue">{`STEP ${step} OF 3`}</PillBadge>}
     >
-      <div className={styles.onboardCard}>
+      <div
+        className={styles.onboardCard}
+        style={{
+          transform: entered ? 'translateX(0)' : `translateX(${(step - lastOnboardStep) * 28}px)`,
+          opacity: entered ? 1 : 0,
+          transition:
+            'transform 320ms cubic-bezier(0.22, 1, 0.36, 1), opacity 260ms cubic-bezier(0.22, 1, 0.36, 1)',
+        }}
+      >
         <div className={styles.onboardBody}>
           {cfg.illustration}
           <h2 className={styles.headline}>{cfg.headline}</h2>
@@ -151,14 +218,7 @@ export const OnboardingScreen: React.FC<{ step: 1 | 2 | 3 }> = ({ step }) => {
               Skip
             </span>
           )}
-          <div className={styles.dots} aria-label={`Step ${step} of 3`}>
-            {[1, 2, 3].map((idx) => (
-              <span
-                key={idx}
-                className={`${styles.dot} ${idx === step ? styles.dotActive : ''}`}
-              />
-            ))}
-          </div>
+          <StepDots step={step} label={`Step ${step} of 3`} />
         </div>
       </div>
     </AppShell>

@@ -1,0 +1,122 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 300" role="img" aria-labelledby="bannerTitle bannerDesc">
+  <title id="bannerTitle">BijliBudget — Energy, made clear.</title>
+  <desc id="bannerDesc">Animated BijliBudget banner: meter arc draws in, bolt pulses, wordmark rises, sample usage bars animate.</desc>
+
+  <style>
+    .arc {
+      stroke-dasharray: 152;
+      stroke-dashoffset: 152;
+      animation: draw 1s cubic-bezier(0.22, 1, 0.36, 1) 0.2s forwards;
+    }
+    .ticks {
+      opacity: 0;
+      animation: fadeIn 0.5s ease 0.9s forwards;
+    }
+    .bolt {
+      opacity: 0;
+      animation:
+        boltIn 0.6s cubic-bezier(0.34, 1.56, 0.64, 1) 1.05s forwards,
+        boltPulse 3.2s ease-in-out 2.2s infinite;
+    }
+    .glow {
+      opacity: 0;
+      animation:
+        fadeIn 0.8s ease 1.05s forwards,
+        glowPulse 3.2s ease-in-out 2.2s infinite;
+    }
+    .wordmark {
+      opacity: 0;
+      animation: rise 0.7s cubic-bezier(0.22, 1, 0.36, 1) 0.5s forwards;
+    }
+    .tagline {
+      opacity: 0;
+      animation: fadeIn 0.8s ease 1.25s forwards;
+    }
+    .bar {
+      transform-box: fill-box;
+      transform-origin: bottom center;
+      transform: scaleY(0.05);
+      animation:
+        barIn 0.55s cubic-bezier(0.22, 1, 0.36, 1) forwards,
+        breathe 3.6s ease-in-out infinite;
+    }
+    @keyframes draw { to { stroke-dashoffset: 0; } }
+    @keyframes fadeIn { to { opacity: 1; } }
+    @keyframes rise {
+      from { opacity: 0; transform: translateY(14px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    @keyframes boltIn {
+      from { opacity: 0; transform: translateY(-12px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    @keyframes boltPulse {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.72; }
+    }
+    @keyframes glowPulse {
+      0%, 100% { opacity: 0.55; }
+      50% { opacity: 0.25; }
+    }
+    @keyframes barIn { to { transform: scaleY(1); } }
+    @keyframes breathe {
+      0%, 100% { transform: scaleY(1); }
+      50% { transform: scaleY(1.07); }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .arc, .ticks, .bolt, .glow, .wordmark, .tagline, .bar {
+        animation: none;
+      }
+      .arc { stroke-dashoffset: 0; }
+      .bolt, .wordmark, .tagline, .ticks { opacity: 1; }
+      .glow { opacity: 0.4; }
+      .bar { transform: none; }
+    }
+  </style>
+
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#EAF0FB"/>
+      <stop offset="1" stop-color="#DCE6F4"/>
+    </linearGradient>
+    <radialGradient id="boltGlow" cx="0.5" cy="0.5" r="0.5">
+      <stop offset="0" stop-color="#2F63F2" stop-opacity="0.35"/>
+      <stop offset="1" stop-color="#2F63F2" stop-opacity="0"/>
+    </radialGradient>
+    <mask id="bolt-gap" maskUnits="userSpaceOnUse" x="0" y="0" width="144" height="144">
+      <rect width="144" height="144" fill="#fff"/>
+      <path d="M80 28 51 75h20l-8 39 38-55H79z" fill="#000" stroke="#000" stroke-width="12" stroke-linejoin="miter"/>
+    </mask>
+  </defs>
+
+  <!-- Backdrop -->
+  <rect x="2" y="2" width="1196" height="296" rx="28" fill="url(#bg)" stroke="#D4E2FC" stroke-width="2"/>
+
+  <!-- Bolt glow halo -->
+  <circle class="glow" cx="172" cy="168" r="110" fill="url(#boltGlow)"/>
+
+  <!-- Meter mark (from the BijliBudget logo) -->
+  <g transform="translate(100 96) scale(1.55)">
+    <g mask="url(#bolt-gap)" fill="none" stroke="#17243C" stroke-linecap="round">
+      <path class="arc" d="M25 90 A47 47 0 0 1 119 90" stroke-width="8"/>
+      <path class="ticks" d="M34.4 76.3 40 78.4 M41.4 64 46 68.1 M52 55.4 55 60.6 M65.1 50.6 66.1 56.5 M78.9 50.6 77.9 56.5 M92 55.4 89 60.6 M102.6 64 98 68.1 M109.6 76.3 104 78.4" stroke-width="2.8"/>
+    </g>
+    <path class="bolt" d="M80 28 51 75h20l-8 39 38-55H79z" fill="#2F63F2"/>
+  </g>
+
+  <!-- Wordmark -->
+  <text class="wordmark" x="330" y="163" font-family="Arial, Helvetica, sans-serif" font-size="94" letter-spacing="-3" font-weight="600">
+    <tspan fill="#17243C">Bijli</tspan><tspan fill="#2F63F2" font-weight="700">Budget</tspan>
+  </text>
+  <text class="tagline" x="334" y="212" font-family="Arial, Helvetica, sans-serif" font-size="28" letter-spacing="0.5" fill="#718096">Energy, made clear.</text>
+
+  <!-- Sample usage bars (echo of the app's weekly chart) -->
+  <g>
+    <rect class="bar" style="animation-delay: 0.7s, 1.8s"  x="952"  y="160" width="26" height="80"  rx="13" fill="#D4E2FC"/>
+    <rect class="bar" style="animation-delay: 0.78s, 2.1s" x="992"  y="135" width="26" height="105" rx="13" fill="#D4E2FC"/>
+    <rect class="bar" style="animation-delay: 0.86s, 2.4s" x="1032" y="180" width="26" height="60"  rx="13" fill="#D4E2FC"/>
+    <rect class="bar" style="animation-delay: 0.94s, 2.7s" x="1072" y="115" width="26" height="125" rx="13" fill="#2F63F2"/>
+    <rect class="bar" style="animation-delay: 1.02s, 3s"   x="1112" y="150" width="26" height="90"  rx="13" fill="#D4E2FC"/>
+    <text x="952" y="252" font-family="Arial, Helvetica, sans-serif" font-size="15" letter-spacing="2" font-weight="700" fill="#718096">SAMPLE USAGE · kWh</text>
+  </g>
+</svg>

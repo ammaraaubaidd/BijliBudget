@@ -1,5 +1,9 @@
 # BijliBudget — HCI Prototype
 
+<div align="center">
+  <img src="public/bijlibudget-banner.svg" alt="BijliBudget — Energy, made clear." width="100%" />
+</div>
+
 A mobile-first, client-only HCI prototype helping Pakistani households understand electricity usage, estimate monthly bills in PKR, track appliances (manually or via simulated smart-device pairing), manage a monthly budget, and test "what-if" usage changes.
 
 > **Simulation & Estimate Notice:** All tariff rates, meter readings, bill breakdowns, and smart-device discovery/pairing flows in this prototype are **simulated sample data** stored locally in `localStorage`. Estimates are illustrative only and are **not** official utility bills.
@@ -60,3 +64,5 @@ npm run preview
 - [docs/01-project-analysis.md](docs/01-project-analysis.md)
 - [docs/02-implementation-plan.md](docs/02-implementation-plan.md)
 - [docs/03-hci-design-rationale.md](docs/03-hci-design-rationale.md)
+- [docs/iteration-02-dropdown-audit.md](docs/iteration-02-dropdown-audit.md) — audit of every dropdown, default, and data source
+- [docs/iteration-02-plan.md](docs/iteration-02-plan.md) — reading-flow and preview-shell correction plan
