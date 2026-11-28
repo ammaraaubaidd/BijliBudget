@@ -57,10 +57,12 @@ export function calculateApplianceMonthlyPkr(monthlyKwh: number, tariff: TariffC
 
 /**
  * Validates current meter reading against previous reading with specific recovery messages.
+ * Pass `previousReading: null` for a user's first reading — there is no previous
+ * reference, so equality/ordering/implausible-delta checks are skipped.
  */
 export function validateMeterReading(
   currentStr: string,
-  previousReading: number,
+  previousReading: number | null,
   dateStr: string
 ): { valid: boolean; error?: string; warning?: string; parsed?: number } {
   const trimmed = currentStr.trim().replace(/,/g, '');
@@ -82,6 +84,10 @@ export function validateMeterReading(
 
   if (!dateStr) {
     return { valid: false, error: 'Please choose the reading date.' };
+  }
+
+  if (previousReading === null) {
+    return { valid: true, parsed };
   }
 
   if (parsed === previousReading) {
@@ -112,6 +118,27 @@ export function validateMeterReading(
   }
 
   return { valid: true, parsed, warning };
+}
+
+/**
+ * Returns today's date in the user's local timezone as YYYY-MM-DD,
+ * for defaulting new-reading dates.
+ */
+export function localTodayISO(): string {
+  const now = new Date();
+  const y = now.getFullYear();
+  const m = String(now.getMonth() + 1).padStart(2, '0');
+  const d = String(now.getDate()).padStart(2, '0');
+  return `${y}-${m}-${d}`;
+}
+
+/**
+ * Short month label (e.g. "Nov") for an ISO date string, for chart axes.
+ */
+export function monthLabel(isoDate: string): string {
+  const d = new Date(`${isoDate}T00:00:00`);
+  if (Number.isNaN(d.getTime())) return isoDate;
+  return d.toLocaleDateString('en-GB', { month: 'short' });
 }
 
 export function formatPkr(amount: number): string {
