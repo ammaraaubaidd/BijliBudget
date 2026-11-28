@@ -4,20 +4,24 @@ import { Dropdown } from '../ui/Dropdown';
 import styles from './preview.module.css';
 
 /* ── Device Presets ──
-   Stable device classes (not marketing names that date quickly). */
+   Real devices with their logical viewport sizes; each preset also drives
+   the mockup body (Dynamic Island vs punch-hole camera). */
 interface DevicePreset {
   id: string;
   label: string;
   width: number;
   height: number;
+  notch: 'island' | 'punch';
   custom?: boolean;
 }
 
 const PRESETS: DevicePreset[] = [
-  { id: 'compact', label: 'Compact · 360 × 800', width: 360, height: 800 },
-  { id: 'standard', label: 'Standard · 393 × 852', width: 393, height: 852 },
-  { id: 'large', label: 'Large · 412 × 915', width: 412, height: 915 },
-  { id: 'custom', label: 'Custom size…', width: 360, height: 800, custom: true },
+  { id: 'iphone-16', label: 'iPhone 16 · 393 × 852', width: 393, height: 852, notch: 'island' },
+  { id: 'iphone-18', label: 'iPhone 18 · 402 × 874', width: 402, height: 874, notch: 'island' },
+  { id: 'iphone-18-pro', label: 'iPhone 18 Pro · 422 × 918', width: 422, height: 918, notch: 'island' },
+  { id: 'galaxy-s24', label: 'Galaxy S24 · 360 × 780', width: 360, height: 780, notch: 'punch' },
+  { id: 'pixel-10', label: 'Pixel 10 · 412 × 915', width: 412, height: 915, notch: 'punch' },
+  { id: 'custom', label: 'Custom size…', width: 360, height: 800, notch: 'island', custom: true },
 ];
 
 const CUSTOM_MIN_W = 280;
@@ -42,6 +46,7 @@ interface PhoneMockupProps {
   preset: DevicePreset;
   onPresetChange: (id: string) => void;
   onCustomSizeChange: (width: number, height: number) => void;
+  onCustomNotchChange: (notch: 'island' | 'punch') => void;
   showRemove: boolean;
   onRemove: () => void;
   children: React.ReactNode;
@@ -51,6 +56,7 @@ const PhoneMockup: React.FC<PhoneMockupProps> = ({
   preset,
   onPresetChange,
   onCustomSizeChange,
+  onCustomNotchChange,
   showRemove,
   onRemove,
   children,
@@ -111,6 +117,17 @@ const PhoneMockup: React.FC<PhoneMockupProps> = ({
             />
           </div>
         )}
+        {preset.custom && (
+          <button
+            type="button"
+            className={styles.notchToggle}
+            onClick={() => onCustomNotchChange(preset.notch === 'island' ? 'punch' : 'island')}
+            aria-label="Toggle front camera style"
+            title="Toggle camera style"
+          >
+            {preset.notch === 'island' ? '◉ Island' : 'ⵀ Punch'}
+          </button>
+        )}
         {showRemove && (
           <button
             type="button"
@@ -126,10 +143,14 @@ const PhoneMockup: React.FC<PhoneMockupProps> = ({
       {/* Phone hardware frame */}
       <div className={styles.deviceFrame} style={{ width: preset.width + FRAME_PADDING }}>
         <div className={styles.deviceScreen} style={{ width: preset.width, height: innerH }}>
-          {/* Dynamic Island / Notch */}
-          <div className={styles.notch}>
-            <div className={styles.notchDot} />
-          </div>
+          {/* Front camera: Dynamic Island (iPhone) or punch-hole (Android) */}
+          {preset.notch === 'island' ? (
+            <div className={styles.notch}>
+              <div className={styles.notchDot} />
+            </div>
+          ) : (
+            <div className={styles.punchHole} />
+          )}
 
           {/* Status bar */}
           <div className={styles.statusBar}>
@@ -166,10 +187,11 @@ interface MockupState {
   presetId: string;
   customWidth?: number;
   customHeight?: number;
+  customNotch?: 'island' | 'punch';
 }
 
 export const DevicePreview: React.FC<DevicePreviewProps> = ({ children }) => {
-  const [mockups, setMockups] = useState<MockupState[]>([{ key: 'm-0', presetId: 'compact' }]);
+  const [mockups, setMockups] = useState<MockupState[]>([{ key: 'm-0', presetId: 'iphone-16' }]);
   const [pickerOpen, setPickerOpen] = useState(false);
   const galleryRef = useRef<HTMLDivElement>(null);
   const [fitScale, setFitScale] = useState(1);
@@ -182,6 +204,7 @@ export const DevicePreview: React.FC<DevicePreviewProps> = ({ children }) => {
         ...base,
         width: m.customWidth ?? base.width,
         height: m.customHeight ?? base.height,
+        notch: m.customNotch ?? base.notch,
       };
     },
     []
@@ -232,17 +255,22 @@ export const DevicePreview: React.FC<DevicePreviewProps> = ({ children }) => {
     );
   }, []);
 
+  const changeCustomNotch = useCallback((key: string, notch: 'island' | 'punch') => {
+    setMockups((prev) => prev.map((m) => (m.key === key ? { ...m, customNotch: notch } : m)));
+  }, []);
+
   const atCapacity = mockups.length >= MAX_MOCKUPS;
 
   return (
     <div className={styles.canvas}>
       {/* Floating corner controls (no toolbar bar — keeps every pixel for the mockups) */}
       <div className={styles.floatingBrand}>
-        <img src="/bijlibudget-logo.svg" alt="" className={styles.toolbarLogo} />
-        <span className={styles.toolbarTitle}>
-          Bijli<span className={styles.toolbarAccent}>Budget</span>
-        </span>
-        <span className={styles.toolbarHint}>Prototype Preview</span>
+        {/* Lockup SVG already contains the "BijliBudget" wordmark */}
+        <img
+          src="/bijlibudget-logo.svg"
+          alt="BijliBudget — Prototype Preview"
+          className={styles.toolbarLogo}
+        />
       </div>
 
       <div className={styles.floatingActions}>
@@ -318,6 +346,7 @@ export const DevicePreview: React.FC<DevicePreviewProps> = ({ children }) => {
                   preset={preset}
                   onPresetChange={(id) => changePreset(m.key, id)}
                   onCustomSizeChange={(w, h) => changeCustomSize(m.key, w, h)}
+                  onCustomNotchChange={(n) => changeCustomNotch(m.key, n)}
                   showRemove={mockups.length > 1}
                   onRemove={() => removeMockup(m.key)}
                 >
