@@ -12,7 +12,51 @@
 }
 
 .bar {
-  transition: opacity var(--transition-fast);
+  transform-box: fill-box;
+  transform-origin: bottom center;
+  animation: barGrow 480ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
+  transition: transform 200ms cubic-bezier(0.34, 1.56, 0.64, 1), opacity 200ms ease;
+  cursor: pointer;
+  outline: none;
+}
+
+.bar:focus-visible {
+  filter: brightness(0.92) drop-shadow(0 0 3px rgba(47, 99, 242, 0.6));
+}
+
+@keyframes barGrow {
+  from {
+    transform: scaleY(0.08);
+    opacity: 0.4;
+  }
+  to {
+    transform: scaleY(1);
+    opacity: 1;
+  }
+}
+
+/* Tapped bar enlarges slightly while the others recede */
+.barActive {
+  transform: scaleY(1.06) scaleX(1.14);
+}
+
+.barDimmed {
+  opacity: 0.45;
+}
+
+.barValue {
+  animation: barValueIn 240ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes barValueIn {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
 }
 
 .horizList {
@@ -56,4 +100,25 @@
   height: 100%;
   border-radius: var(--radius-pill);
   background-color: var(--color-primary);
+  transform-origin: left center;
+  animation: horizGrow 620ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
+}
+
+@keyframes horizGrow {
+  from {
+    transform: scaleX(0.04);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bar,
+  .horizFill {
+    animation: none;
+  }
+  .barActive {
+    transform: none;
+  }
 }

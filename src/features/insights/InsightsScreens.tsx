@@ -6,7 +6,7 @@ import { AppShell } from '../../components/layout/AppShell';
 import { Button } from '../../components/ui/Button';
 import { Card } from '../../components/ui/Card';
 import { PillBadge } from '../../components/ui/PillBadge';
-import { formatPkr } from '../../data/calculators';
+import { formatPkr, monthLabel } from '../../data/calculators';
 import { HISTORICAL_MONTHS_BASE } from '../../data/seedData';
 import { useAppState } from '../../state/AppContext';
 import styles from '../shared.module.css';
@@ -66,6 +66,8 @@ export const WhatIfScreen: React.FC = () => {
             value={hoursReduced}
             onChange={(e) => setHoursReduced(Number(e.target.value))}
             className={styles.slider}
+            style={{ '--fill': `${(hoursReduced / 4) * 100}%` } as React.CSSProperties}
+            aria-valuetext={`${hoursReduced} hours a day`}
           />
           <div className={styles.rowBetween} style={{ marginTop: 6 }}>
             <span className={styles.smallText}>0 h</span>
@@ -116,7 +118,11 @@ export const UsageInsightsScreen: React.FC = () => {
     const latest = state.readings[0];
     const all = [
       ...HISTORICAL_MONTHS_BASE.map((m) => ({ label: m.label, value: m.kwh, highlight: false })),
-      { label: 'Nov', value: latest?.kwh ?? 168, highlight: true },
+      {
+        label: latest ? monthLabel(latest.date) : 'New',
+        value: latest?.kwh ?? 168,
+        highlight: true,
+      },
     ];
     return all.slice(-months);
   }, [months, state.readings]);

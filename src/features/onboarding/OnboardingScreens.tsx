@@ -141,10 +141,15 @@ export const OnboardingScreen: React.FC<{ step: 1 | 2 | 3 }> = ({ step }) => {
           <Button variant="primary" onClick={handleContinue}>
             {cfg.ctaText}
           </Button>
-          {step < 3 && (
+          {step < 3 ? (
             <button type="button" className={styles.skipLink} onClick={handleSkip}>
               Skip
             </button>
+          ) : (
+            /* Placeholder keeps the Continue button at the same spot on all steps */
+            <span className={styles.skipLink} style={{ visibility: 'hidden' }} aria-hidden="true">
+              Skip
+            </span>
           )}
           <div className={styles.dots} aria-label={`Step ${step} of 3`}>
             {[1, 2, 3].map((idx) => (

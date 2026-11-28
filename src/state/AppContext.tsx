@@ -61,7 +61,7 @@ function loadState(): AppState {
       tariff: { ...INITIAL_SEED_STATE.tariff, ...parsed.tariff },
       budget: { ...INITIAL_SEED_STATE.budget, ...parsed.budget },
       alertPreferences: { ...INITIAL_SEED_STATE.alertPreferences, ...parsed.alertPreferences },
-      readings: Array.isArray(parsed.readings) ? parsed.readings : INITIAL_SEED_STATE.readings,
+      readings: Array.isArray(parsed.readings) ? dedupeReadings(parsed.readings) : INITIAL_SEED_STATE.readings,
       appliances: Array.isArray(parsed.appliances) ? parsed.appliances : INITIAL_SEED_STATE.appliances,
       notifications: Array.isArray(parsed.notifications)
         ? parsed.notifications
@@ -71,6 +71,22 @@ function loadState(): AppState {
   } catch {
     return INITIAL_SEED_STATE;
   }
+}
+
+/**
+ * Migration: one reading per date. If a stored state contains two readings for
+ * the same date (possible from the old prefilled New Reading bug), keep the
+ * most recently created one and sort newest-first.
+ */
+function dedupeReadings(readings: MeterReading[]): MeterReading[] {
+  const byDate = new Map<string, MeterReading>();
+  for (const r of readings) {
+    const kept = byDate.get(r.date);
+    if (!kept || (r.createdAt ?? '') > (kept.createdAt ?? '')) {
+      byDate.set(r.date, r);
+    }
+  }
+  return [...byDate.values()].sort((a, b) => b.date.localeCompare(a.date));
 }
 
 export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {

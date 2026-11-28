@@ -117,10 +117,47 @@
 }
 
 .progressFill {
+  position: relative;
   height: 100%;
   border-radius: var(--radius-pill);
   background-color: var(--color-primary);
-  transition: width 300ms ease;
+  overflow: hidden;
+  transform-origin: left center;
+  animation: progressSweep 700ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
+  transition: width 400ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.progressFill::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    100deg,
+    transparent 25%,
+    rgba(255, 255, 255, 0.45) 50%,
+    transparent 75%
+  );
+  transform: translateX(-100%);
+  animation: progressShimmer 2.8s ease-in-out 900ms infinite;
+}
+
+@keyframes progressSweep {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
+
+@keyframes progressShimmer {
+  0% {
+    transform: translateX(-100%);
+  }
+  55%,
+  100% {
+    transform: translateX(100%);
+  }
 }
 
 .demoControls {

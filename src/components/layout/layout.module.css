@@ -1,33 +1,10 @@
-.outer {
-  min-height: 100dvh;
-  display: flex;
-  justify-content: center;
-  background-color: var(--color-bg);
-}
-
 .frame {
   width: 100%;
-  max-width: var(--shell-max-width);
-  min-height: 100dvh;
+  min-height: 100%;
   background-color: var(--color-bg);
   display: flex;
   flex-direction: column;
   position: relative;
-}
-
-@media (min-width: 500px) {
-  .outer {
-    padding: var(--space-5) var(--space-4);
-    background-color: #e9eff8;
-  }
-
-  .frame {
-    min-height: calc(100dvh - 40px);
-    border-radius: 28px;
-    border: 1px solid rgba(203, 213, 225, 0.7);
-    box-shadow: var(--shadow-frame);
-    overflow: hidden;
-  }
 }
 
 .header {
@@ -35,7 +12,8 @@
   align-items: center;
   justify-content: space-between;
   gap: var(--space-3);
-  padding: var(--space-5) var(--space-5) var(--space-3);
+  padding: var(--space-4) var(--space-5) var(--space-3);
+  flex-shrink: 0;
 }
 
 .headerLeft {
@@ -57,11 +35,15 @@
   justify-content: center;
   cursor: pointer;
   flex-shrink: 0;
-  transition: background-color var(--transition-fast);
+  transition: background-color var(--transition-fast), transform var(--transition-fast);
 }
 
 .backBtn:hover {
   background-color: var(--color-primary-soft);
+}
+
+.backBtn:active {
+  transform: scale(0.93);
 }
 
 .headerTitles {
@@ -105,10 +87,15 @@
   align-items: center;
   justify-content: center;
   cursor: pointer;
+  transition: border-color var(--transition-fast), transform var(--transition-fast);
 }
 
 .bellBtn:hover {
   border-color: var(--color-primary);
+}
+
+.bellBtn:active {
+  transform: scale(0.93);
 }
 
 .bellBadge {
@@ -138,19 +125,21 @@
 }
 
 .mainWithNav {
-  padding-bottom: calc(var(--nav-height) + var(--space-6));
+  padding-bottom: calc(var(--nav-height) + var(--space-4));
 }
 
 /* Bottom Pill Navigation */
 .navWrap {
   position: sticky;
   bottom: 0;
-  padding: var(--space-2) var(--space-4) var(--space-4);
+  padding: var(--space-2) var(--space-4) var(--space-3);
   background: linear-gradient(180deg, rgba(244, 247, 252, 0) 0%, var(--color-bg) 35%);
   z-index: 40;
+  flex-shrink: 0;
 }
 
 .nav {
+  position: relative;
   display: grid;
   grid-template-columns: repeat(4, 1fr);
   background-color: var(--color-surface);
@@ -160,7 +149,22 @@
   box-shadow: var(--shadow-md);
 }
 
+/* Gliding active indicator pill */
+.navGlide {
+  position: absolute;
+  top: 6px;
+  left: 6px;
+  height: calc(100% - 12px);
+  border-radius: var(--radius-pill);
+  background-color: var(--color-primary-soft);
+  transition: transform 320ms cubic-bezier(0.3, 1.4, 0.4, 1);
+  z-index: 0;
+  pointer-events: none;
+}
+
 .navItem {
+  position: relative;
+  z-index: 1;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -172,7 +176,7 @@
   font-size: 11px;
   font-weight: 600;
   text-decoration: none;
-  transition: background-color var(--transition-fast), color var(--transition-fast);
+  transition: color var(--transition-fast);
 }
 
 .navItem:hover {
@@ -181,6 +185,40 @@
 }
 
 .navItemActive {
-  background-color: var(--color-primary-soft);
   color: var(--color-primary);
+}
+
+/* Active tab icon gets a small pop as the indicator slides under it */
+.navItem svg {
+  transition: transform 240ms cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+.navItemActive svg {
+  transform: translateY(-1px) scale(1.1);
+}
+
+/* Route transition wrapper */
+.routeTransition {
+  animation: routeIn 260ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes routeIn {
+  from {
+    opacity: 0;
+    transform: translateY(10px) scale(0.996);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .routeTransition {
+    animation: routeFadeIn 10ms linear both;
+  }
+  @keyframes routeFadeIn {
+    from { opacity: 1; }
+    to { opacity: 1; }
+  }
 }

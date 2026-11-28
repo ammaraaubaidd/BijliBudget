@@ -1,5 +1,6 @@
 import React, { useId } from 'react';
 import { AlertCircle } from 'lucide-react';
+import { Dropdown } from './Dropdown';
 import styles from './ui.module.css';
 
 interface InputFieldProps extends React.InputHTMLAttributes<HTMLInputElement> {
@@ -53,36 +54,34 @@ export const InputField: React.FC<InputFieldProps> = ({
 interface SelectFieldProps extends React.SelectHTMLAttributes<HTMLSelectElement> {
   label: string;
   options: string[];
+  hint?: string;
   error?: string;
 }
 
 export const SelectField: React.FC<SelectFieldProps> = ({
   label,
   options,
+  hint,
   error,
-  id,
   className = '',
   ...rest
 }) => {
-  const generatedId = useId();
-  const selectId = id ?? generatedId;
-
   return (
     <div className={styles.field}>
-      <label htmlFor={selectId} className={styles.fieldLabel}>
-        {label}
-      </label>
-      <select
-        id={selectId}
-        className={`${styles.input} ${error ? styles.inputError : ''} ${className}`}
-        {...rest}
-      >
-        {options.map((opt) => (
-          <option key={opt} value={opt}>
-            {opt}
-          </option>
-        ))}
-      </select>
+      <span className={styles.fieldLabel}>{label}</span>
+      <Dropdown
+        value={rest.value !== undefined ? String(rest.value) : ''}
+        onChange={(val) => {
+          if (rest.onChange) {
+            rest.onChange({ target: { value: val } } as React.ChangeEvent<HTMLSelectElement>);
+          }
+        }}
+        options={options.map((opt) => ({ value: opt, label: opt }))}
+        ariaLabel={label}
+        error={Boolean(error)}
+        className={className}
+      />
+      {hint && !error && <span className={styles.fieldHint}>{hint}</span>}
       {error && (
         <span className={styles.errorText} role="alert">
           <AlertCircle size={14} strokeWidth={2} style={{ flexShrink: 0, marginTop: 2 }} />

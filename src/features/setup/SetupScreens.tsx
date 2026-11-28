@@ -30,14 +30,24 @@ import { useAppState } from '../../state/AppContext';
 import styles from './setup.module.css';
 
 /* Screen 05: Set up your home */
+const OTHER_PROVIDER = 'Other (enter manually)';
+const PROVIDER_OPTIONS = [...PAKISTAN_PROVIDERS, OTHER_PROVIDER];
+
 export const HomeSetupScreen: React.FC = () => {
   const navigate = useNavigate();
   const { state, updateHousehold } = useAppState();
 
+  const savedProviderInList = (PAKISTAN_PROVIDERS as string[]).includes(state.household.provider);
   const [name, setName] = useState(state.household.name);
-  const [provider, setProvider] = useState(state.household.provider);
+  const [provider, setProvider] = useState(
+    savedProviderInList ? state.household.provider : OTHER_PROVIDER
+  );
+  const [customProvider, setCustomProvider] = useState(
+    savedProviderInList ? '' : state.household.provider
+  );
   const [size, setSize] = useState(String(state.household.size));
   const [nameErr, setNameErr] = useState<string>();
+  const [providerErr, setProviderErr] = useState<string>();
   const [sizeErr, setSizeErr] = useState<string>();
   const [confirmLeave, setConfirmLeave] = useState(false);
 
@@ -55,6 +65,16 @@ export const HomeSetupScreen: React.FC = () => {
     } else {
       setNameErr(undefined);
     }
+    let finalProvider = provider;
+    if (provider === OTHER_PROVIDER) {
+      if (!customProvider.trim()) {
+        setProviderErr('Enter your provider name, or pick one from the demo list.');
+        ok = false;
+      } else {
+        finalProvider = customProvider.trim();
+        setProviderErr(undefined);
+      }
+    }
     const parsedSize = Number(size);
     if (!Number.isInteger(parsedSize) || parsedSize < 1 || parsedSize > 30) {
       setSizeErr('Enter a household size between 1 and 30 people.');
@@ -63,7 +83,7 @@ export const HomeSetupScreen: React.FC = () => {
       setSizeErr(undefined);
     }
     if (!ok) return;
-    updateHousehold({ name: name.trim(), provider, size: parsedSize });
+    updateHousehold({ name: name.trim(), provider: finalProvider, size: parsedSize });
     navigate('/setup/tariff');
   };
 
@@ -86,9 +106,26 @@ export const HomeSetupScreen: React.FC = () => {
         <SelectField
           label="Electricity provider"
           value={provider}
-          onChange={(e) => setProvider(e.target.value)}
-          options={PAKISTAN_PROVIDERS}
+          onChange={(e) => {
+            setProvider(e.target.value);
+            if (providerErr) setProviderErr(undefined);
+          }}
+          options={PROVIDER_OPTIONS}
+          hint="Demo list of common providers — pick Other to type yours."
+          error={providerErr}
         />
+        {provider === OTHER_PROVIDER && (
+          <InputField
+            label="Your provider"
+            value={customProvider}
+            onChange={(e) => {
+              setCustomProvider(e.target.value);
+              if (providerErr) setProviderErr(undefined);
+            }}
+            placeholder="e.g. TESCO (Taxila)"
+            error={providerErr}
+          />
+        )}
         <InputField
           label="Household size"
           type="number"

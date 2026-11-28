@@ -9,7 +9,13 @@ import { ConfirmDialog } from '../../components/ui/Dialog';
 import { InputField } from '../../components/ui/InputField';
 import { NoticeBox } from '../../components/ui/NoticeBox';
 import { PillBadge } from '../../components/ui/PillBadge';
-import { formatDisplayDate, formatPkr, validateMeterReading } from '../../data/calculators';
+import {
+  formatDisplayDate,
+  formatPkr,
+  localTodayISO,
+  monthLabel,
+  validateMeterReading,
+} from '../../data/calculators';
 import { HISTORICAL_MONTHS_BASE } from '../../data/seedData';
 import { useAppState } from '../../state/AppContext';
 import styles from '../shared.module.css';
@@ -27,7 +33,7 @@ export const UsageHistoryScreen: React.FC = () => {
       highlight: false,
     }));
     if (latest) {
-      base.push({ label: 'Nov', value: latest.kwh, highlight: true });
+      base.push({ label: monthLabel(latest.date), value: latest.kwh, highlight: true });
     }
     return base;
   }, [state.readings]);
@@ -103,31 +109,80 @@ export const ReadingDetailsScreen: React.FC = () => {
   const { state, saveReading, deleteReading, setSimulateSaveError } = useAppState();
 
   const existing = id ? state.readings.find((r) => r.id === id) : undefined;
-  const previousRef = existing
-    ? existing.previousReading
-    : state.readings[0]?.currentReading ?? 12450;
-  const previousDateRef = state.readings[0]?.date ?? '2026-10-01';
+  const todayISO = useMemo(() => localTodayISO(), []);
+
+  /*
+   * Previous-reading context (read-only).
+   * New reading: the latest saved reading. Edit reading: the edited record's
+   * own previousReading, with the date of the record it came from.
+   */
+  const latestSaved = state.readings[0];
+  const prevRecord =
+    existing && existing.previousReading > 0
+      ? state.readings.find(
+          (r) => r.id !== existing.id && r.currentReading === existing.previousReading
+        )
+      : undefined;
+  const previousRef = existing ? existing.previousReading : latestSaved?.currentReading ?? 0;
+  const previousDateRef = existing ? prevRecord?.date : latestSaved?.date;
+  const hasPreviousContext = existing ? true : Boolean(latestSaved);
 
   const [currentReading, setCurrentReading] = useState(
-    existing ? String(existing.currentReading) : '12790'
+    existing ? String(existing.currentReading) : ''
   );
-  const [date, setDate] = useState(existing ? existing.date : '2026-11-28');
-  const [error, setError] = useState<string>();
+  const [date, setDate] = useState(existing ? existing.date : todayISO);
+  const [readingError, setReadingError] = useState<string>();
+  const [dateError, setDateError] = useState<string>();
   const [confirmLeave, setConfirmLeave] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(false);
 
   const isDirty = existing
     ? currentReading !== String(existing.currentReading) || date !== existing.date
-    : currentReading !== '12790';
+    : currentReading.trim() !== '' || date !== todayISO;
 
   const handleSave = (e: React.FormEvent) => {
     e.preventDefault();
-    const check = validateMeterReading(currentReading, previousRef, date);
+    setReadingError(undefined);
+    setDateError(undefined);
+
+    const check = validateMeterReading(
+      currentReading,
+      hasPreviousContext ? previousRef : null,
+      date
+    );
     if (!check.valid || check.parsed === undefined) {
-      setError(check.error);
+      setReadingError(check.error);
       return;
     }
-    setError(undefined);
+
+    // Duplicate date: one reading per date, never two conflicting entries.
+    const sameDate = state.readings.find((r) => r.id !== existing?.id && r.date === date);
+    if (sameDate) {
+      setDateError(
+        `A reading for ${formatDisplayDate(date)} is already saved (${sameDate.currentReading.toLocaleString()} units). Edit that entry from history or choose a different date.`
+      );
+      return;
+    }
+
+    // New reading must come after the previous reading's date.
+    if (!existing && previousDateRef && date < previousDateRef) {
+      setDateError(
+        `Reading date cannot be earlier than the previous saved reading (${formatDisplayDate(previousDateRef)}).`
+      );
+      return;
+    }
+
+    // Duplicate meter value: the same digits were already recorded earlier.
+    const sameValue = state.readings.find(
+      (r) => r.id !== existing?.id && r.currentReading === check.parsed
+    );
+    if (sameValue) {
+      setReadingError(
+        `This meter value was already saved on ${formatDisplayDate(sameValue.date)}. Check the digits and enter the newer reading.`
+      );
+      return;
+    }
+
     const ok = saveReading(
       {
         date,
@@ -156,30 +211,45 @@ export const ReadingDetailsScreen: React.FC = () => {
           label="Current reading"
           type="text"
           inputMode="numeric"
+          placeholder={existing ? undefined : 'Enter meter digits'}
           value={currentReading}
           onChange={(e) => {
             setCurrentReading(e.target.value);
-            if (error) setError(undefined);
+            if (readingError) setReadingError(undefined);
           }}
           suffix="units"
-          error={error}
+          error={readingError}
         />
 
         <InputField
           label="Reading date"
           type="date"
           value={date}
-          onChange={(e) => setDate(e.target.value)}
+          onChange={(e) => {
+            setDate(e.target.value);
+            if (dateError) setDateError(undefined);
+          }}
+          error={dateError}
         />
 
-        <NoticeBox tone="blue" icon={<Calendar size={16} color="#2F63F2" />}>
-          <div>
-            <div style={{ fontSize: 12, color: '#718096' }}>Last saved reading</div>
-            <strong>
-              {previousRef.toLocaleString()} units · {formatDisplayDate(previousDateRef)}
-            </strong>
-          </div>
-        </NoticeBox>
+        {hasPreviousContext ? (
+          <NoticeBox tone="blue" icon={<Calendar size={16} color="#2F63F2" />}>
+            <div>
+              <div style={{ fontSize: 12, color: '#718096' }}>
+                {existing ? 'Previous reading (this record)' : 'Last saved reading'}
+              </div>
+              <strong>
+                {previousRef.toLocaleString()} units
+                {previousDateRef ? ` · ${formatDisplayDate(previousDateRef)}` : ''}
+              </strong>
+            </div>
+          </NoticeBox>
+        ) : (
+          <NoticeBox tone="blue" icon={<Calendar size={16} color="#2F63F2" />}>
+            This will be your first saved reading. Your next reading will use it as its starting
+            point.
+          </NoticeBox>
+        )}
 
         {state.simulateSaveError && (
           <NoticeBox tone="danger" icon={<AlertTriangle size={16} color="#C53030" />}>
