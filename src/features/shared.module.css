@@ -73,10 +73,48 @@
 }
 
 .progressFill {
+  position: relative;
   height: 100%;
   border-radius: var(--radius-pill);
   background-color: var(--color-primary);
-  transition: width var(--transition-normal);
+  overflow: hidden;
+  transform-origin: left center;
+  animation: progressSweep 700ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
+  transition: width var(--transition-normal), background-color var(--transition-normal);
+}
+
+/* Subtle shimmer that sweeps along the fill */
+.progressFill::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    100deg,
+    transparent 25%,
+    rgba(255, 255, 255, 0.45) 50%,
+    transparent 75%
+  );
+  transform: translateX(-100%);
+  animation: progressShimmer 2.8s ease-in-out 900ms infinite;
+}
+
+@keyframes progressSweep {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
+
+@keyframes progressShimmer {
+  0% {
+    transform: translateX(-100%);
+  }
+  55%,
+  100% {
+    transform: translateX(100%);
+  }
 }
 
 .progressFillWarn {
@@ -214,15 +252,80 @@
 }
 
 .slider {
+  -webkit-appearance: none;
+  appearance: none;
   width: 100%;
-  accent-color: var(--color-primary);
-  height: 8px;
+  height: 26px; /* comfortable hit area; track drawn below */
+  background: transparent;
   cursor: pointer;
-  transition: filter var(--transition-fast);
+  --fill: 50%;
 }
 
-.slider:active {
-  filter: brightness(1.08);
+/* Track: primary fill up to --fill, soft track after */
+.slider::-webkit-slider-runnable-track {
+  height: 8px;
+  border-radius: var(--radius-pill);
+  background: linear-gradient(
+    to right,
+    var(--color-primary) var(--fill),
+    var(--color-primary-soft) var(--fill)
+  );
+}
+
+.slider::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  width: 22px;
+  height: 22px;
+  margin-top: -7px;
+  border-radius: 50%;
+  background-color: var(--color-surface);
+  border: 2.5px solid var(--color-primary);
+  box-shadow: 0 1px 5px rgba(23, 36, 60, 0.2);
+  transition: transform 160ms cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 160ms ease;
+}
+
+.slider:hover::-webkit-slider-thumb {
+  box-shadow: 0 2px 8px rgba(47, 99, 242, 0.3);
+}
+
+.slider:active::-webkit-slider-thumb {
+  transform: scale(1.18);
+  box-shadow: 0 2px 10px rgba(47, 99, 242, 0.4);
+}
+
+.slider:focus-visible {
+  outline: none;
+}
+
+.slider:focus-visible::-webkit-slider-thumb {
+  box-shadow: 0 0 0 4px rgba(47, 99, 242, 0.18);
+}
+
+/* Firefox */
+.slider::-moz-range-track {
+  height: 8px;
+  border-radius: var(--radius-pill);
+  background-color: var(--color-primary-soft);
+}
+
+.slider::-moz-range-progress {
+  height: 8px;
+  border-radius: var(--radius-pill);
+  background-color: var(--color-primary);
+}
+
+.slider::-moz-range-thumb {
+  width: 17px;
+  height: 17px;
+  border-radius: 50%;
+  background-color: var(--color-surface);
+  border: 2.5px solid var(--color-primary);
+  box-shadow: 0 1px 5px rgba(23, 36, 60, 0.2);
+  transition: transform 160ms cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+.slider:active::-moz-range-thumb {
+  transform: scale(1.18);
 }
 
 .emptyBox {

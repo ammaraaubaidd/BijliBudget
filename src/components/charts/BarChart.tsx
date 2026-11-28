@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState } from 'react';
 import styles from './charts.module.css';
 
 export interface BarDatum {
@@ -20,6 +20,7 @@ export const BarChart: React.FC<BarChartProps> = ({
   height = 148,
   ariaLabel,
 }) => {
+  const [activeIdx, setActiveIdx] = useState<number | null>(null);
   const maxVal = Math.max(...data.map((d) => d.value), 1);
   const viewWidth = 340;
   const paddingTop = 22;
@@ -41,6 +42,9 @@ export const BarChart: React.FC<BarChartProps> = ({
           const x = idx * slotWidth + (slotWidth - barWidth) / 2;
           const y = paddingTop + (chartHeight - barH);
           const isHighlight = item.highlight ?? idx === data.length - 1;
+          const isActive = activeIdx === idx;
+          const dimmed = activeIdx !== null && !isActive;
+          const showValue = isHighlight || isActive;
 
           return (
             <g key={`${item.label}-${idx}`}>
@@ -51,10 +55,24 @@ export const BarChart: React.FC<BarChartProps> = ({
                 width={barWidth}
                 height={barH}
                 rx={barWidth / 2}
-                fill={isHighlight ? '#2F63F2' : '#D4E2FC'}
-                className={styles.bar}
+                fill={isHighlight || isActive ? '#2F63F2' : '#D4E2FC'}
+                className={`${styles.bar} ${isActive ? styles.barActive : ''} ${
+                  dimmed ? styles.barDimmed : ''
+                }`}
+                style={{ animationDelay: `${idx * 45}ms` }}
+                onClick={() => setActiveIdx((prev) => (prev === idx ? null : idx))}
+                tabIndex={0}
+                role="button"
+                aria-label={`${item.label}: ${item.value} ${unit}`}
+                aria-pressed={isActive}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter' || e.key === ' ') {
+                    e.preventDefault();
+                    setActiveIdx((prev) => (prev === idx ? null : idx));
+                  }
+                }}
               />
-              {isHighlight && (
+              {showValue && (
                 <text
                   x={x + barWidth / 2}
                   y={y - 6}
@@ -62,6 +80,7 @@ export const BarChart: React.FC<BarChartProps> = ({
                   fontSize="10"
                   fontWeight="700"
                   fill="#17243C"
+                  className={styles.barValue}
                 >
                   {Math.round(item.value)}
                 </text>
@@ -71,8 +90,8 @@ export const BarChart: React.FC<BarChartProps> = ({
                 y={height - 6}
                 textAnchor="middle"
                 fontSize="11"
-                fontWeight={isHighlight ? '700' : '500'}
-                fill={isHighlight ? '#17243C' : '#718096'}
+                fontWeight={isHighlight || isActive ? '700' : '500'}
+                fill={isHighlight || isActive ? '#17243C' : '#718096'}
               >
                 {item.label}
               </text>
@@ -93,7 +112,7 @@ export const HorizontalBreakdown: React.FC<HorizontalBreakdownProps> = ({ items 
 
   return (
     <div className={styles.horizList}>
-      {items.map((item) => {
+      {items.map((item, idx) => {
         const pct = Math.max(6, Math.round((item.kwh / maxKwh) * 100));
         return (
           <div key={item.id} className={styles.horizRow}>
@@ -105,7 +124,10 @@ export const HorizontalBreakdown: React.FC<HorizontalBreakdownProps> = ({ items 
               <span className={styles.horizValue}>{item.kwh} kWh</span>
             </div>
             <div className={styles.horizTrack} aria-hidden="true">
-              <div className={styles.horizFill} style={{ width: `${pct}%` }} />
+              <div
+                className={styles.horizFill}
+                style={{ width: `${pct}%`, animationDelay: `${idx * 60}ms` }}
+              />
             </div>
           </div>
         );

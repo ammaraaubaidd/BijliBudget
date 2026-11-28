@@ -1,9 +1,17 @@
-import React, { useMemo } from 'react';
+import React, { useLayoutEffect, useMemo, useState } from 'react';
 import { NavLink, useNavigate, useLocation } from 'react-router-dom';
 import { ArrowLeft, BarChart3, Bell, Home, ListChecks, PlugZap } from 'lucide-react';
 import { useAppState } from '../../state/AppContext';
 import { ToastHost } from '../ui/Toast';
 import styles from './layout.module.css';
+
+/*
+ * Every route renders its own AppShell, so the bottom nav remounts on
+ * navigation and a plain CSS transition on the glide indicator would never
+ * play. We remember the previous tab index module-wide and animate from it
+ * on mount, which restores the slide-between-tabs feel.
+ */
+let lastNavIndex = 0;
 
 interface AppShellProps {
   title?: string;
@@ -48,6 +56,22 @@ export const AppShell: React.FC<AppShellProps> = ({
     if (p.startsWith('/insights')) return 3;
     return -1;
   }, [location.pathname]);
+
+  /* Animate the glide indicator from the previously active tab on mount */
+  const [glideIndex, setGlideIndex] = useState(
+    activeTabIndex >= 0 ? lastNavIndex : activeTabIndex
+  );
+
+  useLayoutEffect(() => {
+    if (activeTabIndex < 0) return;
+    const id = requestAnimationFrame(() =>
+      requestAnimationFrame(() => {
+        setGlideIndex(activeTabIndex);
+        lastNavIndex = activeTabIndex;
+      })
+    );
+    return () => cancelAnimationFrame(id);
+  }, [activeTabIndex]);
 
   return (
     <div className={styles.frame}>
@@ -110,7 +134,7 @@ export const AppShell: React.FC<AppShellProps> = ({
                 className={styles.navGlide}
                 style={{
                   width: `calc(25% - 3px)`,
-                  transform: `translateX(calc(${activeTabIndex} * (100% + 3px)))`,
+                  transform: `translateX(calc(${glideIndex} * (100% + 3px)))`,
                 }}
                 aria-hidden="true"
               />
