@@ -2,9 +2,11 @@
    Device Preview Shell — Desktop presentation
    ============================================= */
 
-/* Presentation canvas (fills viewport) */
+/* Presentation canvas — exactly one viewport tall; the mockups scale to fit
+   instead of the page scrolling */
 .canvas {
-  min-height: 100dvh;
+  position: relative;
+  height: 100dvh;
   background-color: #e2e9f3;
   background-image: radial-gradient(circle at 30% 20%, #eaf0fb 0%, transparent 50%),
     radial-gradient(circle at 70% 80%, #dde6f4 0%, transparent 50%);
@@ -13,21 +15,12 @@
   overflow: hidden;
 }
 
-/* Top toolbar (compact at all widths) */
-.toolbar {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  padding: 10px 16px;
-  background-color: rgba(255, 255, 255, 0.72);
-  backdrop-filter: blur(14px);
-  border-bottom: 1px solid rgba(203, 213, 225, 0.5);
+/* Floating corner controls (replace the old toolbar bar) */
+.floatingBrand {
+  position: absolute;
+  top: 12px;
+  left: 16px;
   z-index: 50;
-  flex-shrink: 0;
-}
-
-.toolbarLeft {
   display: flex;
   align-items: center;
   gap: 10px;
@@ -50,18 +43,25 @@
 }
 
 .toolbarSep {
-  width: 1px;
-  height: 20px;
-  background-color: var(--color-border);
+  display: none;
 }
 
 .toolbarHint {
   font-size: 11px;
   color: var(--color-muted);
   font-weight: 500;
+  background-color: rgba(255, 255, 255, 0.72);
+  border: 1px solid rgba(203, 213, 225, 0.5);
+  border-radius: var(--radius-pill);
+  padding: 4px 10px;
+  backdrop-filter: blur(14px);
 }
 
-.toolbarRight {
+.floatingActions {
+  position: absolute;
+  top: 12px;
+  right: 16px;
+  z-index: 50;
   display: flex;
   align-items: center;
   gap: 8px;
@@ -89,15 +89,168 @@
   color: var(--color-primary);
 }
 
-/* Device gallery */
+.addDeviceBtn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+/* Add-device preset picker */
+.addDeviceWrap {
+  position: relative;
+}
+
+.menuBackdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 90;
+  background: transparent;
+  border: none;
+  cursor: default;
+}
+
+.addMenu {
+  position: absolute;
+  top: calc(100% + 8px);
+  right: 0;
+  z-index: 100;
+  min-width: 240px;
+  padding: 8px;
+  border-radius: 14px;
+  border: 1px solid var(--color-border);
+  background-color: var(--color-surface);
+  box-shadow: 0 12px 32px rgba(23, 36, 60, 0.18);
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  transform-origin: top right;
+  animation: addMenuIn var(--transition-normal) both;
+}
+
+@keyframes addMenuIn {
+  from {
+    opacity: 0;
+    transform: translateY(-6px) scale(0.96);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.addMenuTitle {
+  margin: 2px 6px 6px;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--color-muted);
+}
+
+.addMenuItem {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 9px 10px;
+  border: none;
+  border-radius: 9px;
+  background: transparent;
+  color: var(--color-navy);
+  font-size: 12px;
+  font-weight: 600;
+  text-align: left;
+  cursor: pointer;
+  animation: addMenuItemIn 200ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+
+@keyframes addMenuItemIn {
+  from {
+    opacity: 0;
+    transform: translateX(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+.addMenuItem:hover:not(:disabled) {
+  background-color: var(--color-primary-soft);
+  color: var(--color-primary);
+}
+
+.addMenuItem:disabled {
+  cursor: default;
+  color: var(--color-muted);
+  opacity: 0.65;
+}
+
+.addMenuState {
+  font-size: 10px;
+  font-weight: 600;
+  color: var(--color-muted);
+  white-space: nowrap;
+}
+
+/* Custom viewport size inputs (per mockup) */
+.customSizeRow {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.customSizeInput {
+  width: 58px;
+  height: 30px;
+  padding: 0 6px;
+  border-radius: 8px;
+  border: 1.5px solid var(--color-border);
+  background-color: var(--color-surface);
+  color: var(--color-navy);
+  font-size: 11px;
+  font-weight: 600;
+  text-align: center;
+  -moz-appearance: textfield;
+  appearance: textfield;
+}
+
+.customSizeInput::-webkit-outer-spin-button,
+.customSizeInput::-webkit-inner-spin-button {
+  -webkit-appearance: none;
+  margin: 0;
+}
+
+.customSizeInput:focus {
+  outline: none;
+  border-color: var(--color-primary);
+}
+
+.customSizeX {
+  font-size: 11px;
+  color: var(--color-muted);
+  font-weight: 600;
+}
+
+/* Device gallery — fills the viewport under the floating controls; content is
+   scaled by the auto-fitter, so no page scrollbar appears */
 .gallery {
   flex: 1;
   display: flex;
   align-items: center;
   justify-content: center;
   gap: 32px;
-  padding: 20px 24px;
-  overflow: auto;
+  padding: 64px 24px 24px;
+  overflow: hidden;
+}
+
+/* Auto-fit scaling wrappers: outer box reserves the scaled layout size,
+   inner element is scaled down from the top-left corner */
+.scaledBox {
+  flex-shrink: 0;
+}
+
+.scaledInner {
+  transform-origin: top left;
 }
 
 /* Individual device mockup wrapper */
@@ -114,23 +267,6 @@
   display: flex;
   align-items: center;
   gap: 8px;
-}
-
-.deviceSelect {
-  height: 30px;
-  padding: 0 28px 0 10px;
-  border-radius: var(--radius-pill);
-  border: 1.5px solid var(--color-border);
-  background-color: var(--color-surface);
-  color: var(--color-navy);
-  font-size: 11px;
-  font-weight: 700;
-  cursor: pointer;
-  appearance: none;
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' fill='none' stroke='%23718096' stroke-width='2' stroke-linecap='round'%3E%3Cpath d='M3 5l3 3 3-3'/%3E%3C/svg%3E");
-  background-repeat: no-repeat;
-  background-position: right 10px center;
-  background-size: 10px;
 }
 
 .removeBtn {

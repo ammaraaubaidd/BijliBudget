@@ -1,25 +1,47 @@
-import React, { useCallback, useId, useState } from 'react';
+import React, { useCallback, useLayoutEffect, useRef, useState } from 'react';
 import { Signal, BatteryFull, Wifi } from 'lucide-react';
+import { Dropdown } from '../ui/Dropdown';
 import styles from './preview.module.css';
 
-/* ── Device Presets ── */
+/* ── Device Presets ──
+   Stable device classes (not marketing names that date quickly). */
 interface DevicePreset {
   id: string;
   label: string;
   width: number;
   height: number;
+  custom?: boolean;
 }
 
 const PRESETS: DevicePreset[] = [
-  { id: 'compact', label: 'Compact (360 × 800)', width: 360, height: 800 },
-  { id: 'iphone', label: 'iPhone (393 × 852)', width: 393, height: 852 },
-  { id: 'android', label: 'Android (412 × 915)', width: 412, height: 915 },
+  { id: 'compact', label: 'Compact · 360 × 800', width: 360, height: 800 },
+  { id: 'standard', label: 'Standard · 393 × 852', width: 393, height: 852 },
+  { id: 'large', label: 'Large · 412 × 915', width: 412, height: 915 },
+  { id: 'custom', label: 'Custom size…', width: 360, height: 800, custom: true },
 ];
+
+const CUSTOM_MIN_W = 280;
+const CUSTOM_MAX_W = 600;
+const CUSTOM_MIN_H = 600;
+const CUSTOM_MAX_H = 1024;
+
+/* Maximum side-by-side mockups, so the workspace stays readable. */
+const MAX_MOCKUPS = 2;
+
+/* Layout metrics used by the auto-fit scaler (px).
+   Frame = device screen + 14px bezel padding on each side.
+   Controls row (~30px) + column gap (10px) above it. */
+const FRAME_PADDING = 28;
+const CONTROLS_BLOCK = 40;
+/* Vertical room reserved for the floating corner controls. */
+const GALLERY_CLEARANCE = 76;
+const GALLERY_SIDE_PADDING = 48;
 
 /* ── Single Phone Mockup ── */
 interface PhoneMockupProps {
   preset: DevicePreset;
   onPresetChange: (id: string) => void;
+  onCustomSizeChange: (width: number, height: number) => void;
   showRemove: boolean;
   onRemove: () => void;
   children: React.ReactNode;
@@ -28,11 +50,11 @@ interface PhoneMockupProps {
 const PhoneMockup: React.FC<PhoneMockupProps> = ({
   preset,
   onPresetChange,
+  onCustomSizeChange,
   showRemove,
   onRemove,
   children,
 }) => {
-  const selectId = useId();
   // Compute scale to fit height: frame padding adds ~28px + status ~32px + home ~19px = ~79px
   const innerH = preset.height;
   const statusH = 32;
@@ -43,19 +65,52 @@ const PhoneMockup: React.FC<PhoneMockupProps> = ({
     <div className={styles.mockupWrap}>
       {/* Per-device controls */}
       <div className={styles.mockupControls}>
-        <select
-          id={selectId}
-          className={styles.deviceSelect}
+        <Dropdown
+          variant="pill"
+          ariaLabel="Device size"
           value={preset.id}
-          onChange={(e) => onPresetChange(e.target.value)}
-          aria-label="Device size"
-        >
-          {PRESETS.map((p) => (
-            <option key={p.id} value={p.id}>
-              {p.label}
-            </option>
-          ))}
-        </select>
+          onChange={onPresetChange}
+          options={PRESETS.map((p) => ({ value: p.id, label: p.label }))}
+        />
+        {preset.custom && (
+          <div className={styles.customSizeRow} aria-label="Custom viewport size">
+            <input
+              type="number"
+              className={styles.customSizeInput}
+              aria-label="Custom width in pixels"
+              min={CUSTOM_MIN_W}
+              max={CUSTOM_MAX_W}
+              value={preset.width}
+              onChange={(e) => {
+                const w = Number(e.target.value);
+                if (Number.isFinite(w)) {
+                  onCustomSizeChange(
+                    Math.min(CUSTOM_MAX_W, Math.max(CUSTOM_MIN_W, Math.round(w))),
+                    preset.height
+                  );
+                }
+              }}
+            />
+            <span className={styles.customSizeX}>×</span>
+            <input
+              type="number"
+              className={styles.customSizeInput}
+              aria-label="Custom height in pixels"
+              min={CUSTOM_MIN_H}
+              max={CUSTOM_MAX_H}
+              value={preset.height}
+              onChange={(e) => {
+                const h = Number(e.target.value);
+                if (Number.isFinite(h)) {
+                  onCustomSizeChange(
+                    preset.width,
+                    Math.min(CUSTOM_MAX_H, Math.max(CUSTOM_MIN_H, Math.round(h)))
+                  );
+                }
+              }}
+            />
+          </div>
+        )}
         {showRemove && (
           <button
             type="button"
@@ -69,7 +124,7 @@ const PhoneMockup: React.FC<PhoneMockupProps> = ({
       </div>
 
       {/* Phone hardware frame */}
-      <div className={styles.deviceFrame} style={{ width: preset.width + 28 }}>
+      <div className={styles.deviceFrame} style={{ width: preset.width + FRAME_PADDING }}>
         <div className={styles.deviceScreen} style={{ width: preset.width, height: innerH }}>
           {/* Dynamic Island / Notch */}
           <div className={styles.notch}>
@@ -109,13 +164,58 @@ interface DevicePreviewProps {
 interface MockupState {
   key: string;
   presetId: string;
+  customWidth?: number;
+  customHeight?: number;
 }
 
 export const DevicePreview: React.FC<DevicePreviewProps> = ({ children }) => {
-  const [mockups, setMockups] = useState<MockupState[]>([{ key: 'm-0', presetId: 'iphone' }]);
+  const [mockups, setMockups] = useState<MockupState[]>([{ key: 'm-0', presetId: 'compact' }]);
+  const [pickerOpen, setPickerOpen] = useState(false);
+  const galleryRef = useRef<HTMLDivElement>(null);
+  const [fitScale, setFitScale] = useState(1);
 
-  const addMockup = useCallback(() => {
-    setMockups((prev) => [...prev, { key: `m-${Date.now()}`, presetId: 'android' }]);
+  const resolvePreset = useCallback(
+    (m: MockupState): DevicePreset => {
+      const base = PRESETS.find((p) => p.id === m.presetId) ?? PRESETS[0];
+      if (!base.custom) return base;
+      return {
+        ...base,
+        width: m.customWidth ?? base.width,
+        height: m.customHeight ?? base.height,
+      };
+    },
+    []
+  );
+
+  /* Auto-fit: scale mockups down (never up) so the tallest frame — plus the
+     whole gallery row on narrow windows — always fits the viewport without a
+     page-level scrollbar. */
+  useLayoutEffect(() => {
+    const el = galleryRef.current;
+    if (!el) return;
+    const compute = () => {
+      const w = el.clientWidth;
+      const h = el.clientHeight;
+      const presets = mockups.map(resolvePreset);
+      const maxFrameH = Math.max(...presets.map((p) => p.height)) + FRAME_PADDING;
+      const scaleH = (h - GALLERY_CLEARANCE - 40) / (maxFrameH + CONTROLS_BLOCK);
+      const rowWidth =
+        presets.reduce((sum, p) => sum + p.width + FRAME_PADDING, 0) +
+        32 * (mockups.length - 1);
+      const scaleW = (w - GALLERY_SIDE_PADDING) / rowWidth;
+      setFitScale(Math.max(0.3, Math.min(1, scaleH, scaleW)));
+    };
+    compute();
+    const ro = new ResizeObserver(compute);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, [mockups, resolvePreset]);
+
+  const addMockup = useCallback((presetId: string) => {
+    setPickerOpen(false);
+    setMockups((prev) =>
+      prev.length >= MAX_MOCKUPS ? prev : [...prev, { key: `m-${Date.now()}`, presetId }]
+    );
   }, []);
 
   const removeMockup = useCallback((key: string) => {
@@ -126,39 +226,105 @@ export const DevicePreview: React.FC<DevicePreviewProps> = ({ children }) => {
     setMockups((prev) => prev.map((m) => (m.key === key ? { ...m, presetId } : m)));
   }, []);
 
+  const changeCustomSize = useCallback((key: string, width: number, height: number) => {
+    setMockups((prev) =>
+      prev.map((m) => (m.key === key ? { ...m, customWidth: width, customHeight: height } : m))
+    );
+  }, []);
+
+  const atCapacity = mockups.length >= MAX_MOCKUPS;
+
   return (
     <div className={styles.canvas}>
-      {/* Toolbar */}
-      <div className={styles.toolbar}>
-        <div className={styles.toolbarLeft}>
-          <img src="/bijlibudget-logo.svg" alt="" className={styles.toolbarLogo} />
-          <span className={styles.toolbarTitle}>
-            Bijli<span className={styles.toolbarAccent}>Budget</span>
-          </span>
-          <div className={styles.toolbarSep} />
-          <span className={styles.toolbarHint}>Prototype Preview</span>
-        </div>
-        <div className={styles.toolbarRight}>
-          <button type="button" className={styles.addDeviceBtn} onClick={addMockup}>
+      {/* Floating corner controls (no toolbar bar — keeps every pixel for the mockups) */}
+      <div className={styles.floatingBrand}>
+        <img src="/bijlibudget-logo.svg" alt="" className={styles.toolbarLogo} />
+        <span className={styles.toolbarTitle}>
+          Bijli<span className={styles.toolbarAccent}>Budget</span>
+        </span>
+        <span className={styles.toolbarHint}>Prototype Preview</span>
+      </div>
+
+      <div className={styles.floatingActions}>
+        <div className={styles.addDeviceWrap}>
+          <button
+            type="button"
+            className={styles.addDeviceBtn}
+            onClick={() => setPickerOpen((v) => !v)}
+            disabled={atCapacity}
+            aria-expanded={pickerOpen}
+            aria-haspopup="menu"
+            title={
+              atCapacity
+                ? `Up to ${MAX_MOCKUPS} devices side by side`
+                : 'Add a second device preview'
+            }
+          >
             + Add device
           </button>
+          {pickerOpen && (
+            <>
+              {/* Backdrop: click anywhere else to close */}
+              <button
+                type="button"
+                className={styles.menuBackdrop}
+                aria-label="Close device picker"
+                onClick={() => setPickerOpen(false)}
+              />
+              <div className={styles.addMenu} role="menu" aria-label="Choose a device profile">
+                <p className={styles.addMenuTitle}>Add a device preview</p>
+                {PRESETS.map((p, i) => {
+                  const inUse = mockups.some((m) => m.presetId === p.id);
+                  return (
+                    <button
+                      key={p.id}
+                      type="button"
+                      role="menuitem"
+                      className={styles.addMenuItem}
+                      disabled={inUse}
+                      style={{ animationDelay: `${i * 30}ms` }}
+                      onClick={() => addMockup(p.id)}
+                    >
+                      <span>{p.label}</span>
+                      <span className={styles.addMenuState}>
+                        {inUse ? 'Already open' : p.custom ? 'Set size after adding' : 'Add'}
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
+            </>
+          )}
         </div>
       </div>
 
-      {/* Device gallery */}
-      <div className={styles.gallery}>
+      {/* Device gallery — scaled to fit the viewport, no page scrolling */}
+      <div className={styles.gallery} ref={galleryRef}>
         {mockups.map((m) => {
-          const preset = PRESETS.find((p) => p.id === m.presetId) ?? PRESETS[1];
+          const preset = resolvePreset(m);
+          const frameW = preset.width + FRAME_PADDING;
+          const totalH = CONTROLS_BLOCK + preset.height + FRAME_PADDING;
           return (
-            <PhoneMockup
+            <div
               key={m.key}
-              preset={preset}
-              onPresetChange={(id) => changePreset(m.key, id)}
-              showRemove={mockups.length > 1}
-              onRemove={() => removeMockup(m.key)}
+              className={styles.scaledBox}
+              style={{ width: frameW * fitScale, height: totalH * fitScale }}
             >
-              {children}
-            </PhoneMockup>
+              <div
+                className={styles.scaledInner}
+                style={{ transform: `scale(${fitScale})`, width: frameW }}
+              >
+                <PhoneMockup
+                  preset={preset}
+                  onPresetChange={(id) => changePreset(m.key, id)}
+                  onCustomSizeChange={(w, h) => changeCustomSize(m.key, w, h)}
+                  showRemove={mockups.length > 1}
+                  onRemove={() => removeMockup(m.key)}
+                >
+                  {children}
+                </PhoneMockup>
+              </div>
+            </div>
           );
         })}
       </div>
