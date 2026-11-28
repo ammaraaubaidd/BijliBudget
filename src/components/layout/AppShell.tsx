@@ -112,7 +112,7 @@ export const AppShell: React.FC<AppShellProps> = ({
   return (
     <div className={styles.frame}>
       {(title || showBack || showBell || headerRight) && (
-        <header className={styles.header}>
+        <header key={location.pathname} className={`${styles.header} ${styles.headerIn}`}>
           <div className={styles.headerLeft}>
             {showBack && (
               <button
