@@ -1,0 +1,59 @@
+.chartWrap {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.svg {
+  width: 100%;
+  height: auto;
+  display: block;
+}
+
+.bar {
+  transition: opacity var(--transition-fast);
+}
+
+.horizList {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.horizRow {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.horizMeta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: var(--font-size-sm);
+}
+
+.horizLabel {
+  font-weight: 600;
+  color: var(--color-navy);
+}
+
+.horizValue {
+  font-weight: 600;
+  color: var(--color-muted);
+}
+
+.horizTrack {
+  width: 100%;
+  height: 10px;
+  border-radius: var(--radius-pill);
+  background-color: var(--color-primary-soft);
+  overflow: hidden;
+}
+
+.horizFill {
+  height: 100%;
+  border-radius: var(--radius-pill);
+  background-color: var(--color-primary);
+}

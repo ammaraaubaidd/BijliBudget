@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 176" role="img" aria-labelledby="title">
+  <title id="title">BijliBudget logo</title>
+  <defs><mask id="bolt-gap" maskUnits="userSpaceOnUse" x="0" y="0" width="144" height="144"><rect width="144" height="144" fill="#fff"/><path d="M80 28 51 75h20l-8 39 38-55H79z" fill="#000" stroke="#000" stroke-width="12" stroke-linejoin="miter"/></mask></defs>
+  <g transform="translate(16 16)">
+    <g mask="url(#bolt-gap)" fill="none" stroke="#17243C" stroke-linecap="round">
+      <path d="M25 90 A47 47 0 0 1 119 90" stroke-width="8"/>
+      <path d="M34.4 76.3 40 78.4 M41.4 64 46 68.1 M52 55.4 55 60.6 M65.1 50.6 66.1 56.5 M78.9 50.6 77.9 56.5 M92 55.4 89 60.6 M102.6 64 98 68.1 M109.6 76.3 104 78.4" stroke-width="2.8"/>
+    </g>
+    <path d="M80 28 51 75h20l-8 39 38-55H79z" fill="#2F63F2"/>
+  </g>
+  <text x="184" y="111" font-family="Arial, Helvetica, sans-serif" font-size="66" letter-spacing="-2" font-weight="600"><tspan fill="#17243C">Bijli</tspan><tspan fill="#2F63F2" font-weight="700">Budget</tspan></text>
+</svg>
