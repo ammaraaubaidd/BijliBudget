@@ -100,12 +100,17 @@
   border-radius: var(--radius-lg);
   cursor: pointer;
   text-align: left;
-  transition: border-color var(--transition-fast), box-shadow var(--transition-fast);
+  transition: border-color var(--transition-fast), box-shadow var(--transition-fast),
+    transform var(--transition-fast);
 }
 
 .quickCard:hover {
   border-color: var(--color-primary);
   box-shadow: var(--shadow-sm);
+}
+
+.quickCard:active {
+  transform: scale(0.97);
 }
 
 .quickIcon {
@@ -173,13 +178,14 @@
   font-size: var(--font-size-sm);
   font-weight: 700;
   cursor: pointer;
-  transition: all var(--transition-fast);
+  transition: all 200ms cubic-bezier(0.34, 1.56, 0.64, 1);
 }
 
 .pillOptionActive {
   background-color: var(--color-primary);
   border-color: var(--color-primary);
   color: #ffffff;
+  transform: scale(1.04);
 }
 
 .periodTabs {
@@ -212,6 +218,11 @@
   accent-color: var(--color-primary);
   height: 8px;
   cursor: pointer;
+  transition: filter var(--transition-fast);
+}
+
+.slider:active {
+  filter: brightness(1.08);
 }
 
 .emptyBox {

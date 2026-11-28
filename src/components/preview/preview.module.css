@@ -1,0 +1,265 @@
+/* =============================================
+   Device Preview Shell — Desktop presentation
+   ============================================= */
+
+/* Presentation canvas (fills viewport) */
+.canvas {
+  min-height: 100dvh;
+  background-color: #e2e9f3;
+  background-image: radial-gradient(circle at 30% 20%, #eaf0fb 0%, transparent 50%),
+    radial-gradient(circle at 70% 80%, #dde6f4 0%, transparent 50%);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+/* Top toolbar (compact at all widths) */
+.toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 16px;
+  background-color: rgba(255, 255, 255, 0.72);
+  backdrop-filter: blur(14px);
+  border-bottom: 1px solid rgba(203, 213, 225, 0.5);
+  z-index: 50;
+  flex-shrink: 0;
+}
+
+.toolbarLeft {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.toolbarLogo {
+  width: 28px;
+  height: 28px;
+}
+
+.toolbarTitle {
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--color-navy);
+  letter-spacing: -0.01em;
+}
+
+.toolbarAccent {
+  color: var(--color-primary);
+}
+
+.toolbarSep {
+  width: 1px;
+  height: 20px;
+  background-color: var(--color-border);
+}
+
+.toolbarHint {
+  font-size: 11px;
+  color: var(--color-muted);
+  font-weight: 500;
+}
+
+.toolbarRight {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.addDeviceBtn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 32px;
+  padding: 0 12px;
+  border-radius: var(--radius-pill);
+  border: 1.5px solid var(--color-border);
+  background-color: var(--color-surface);
+  color: var(--color-navy);
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: border-color var(--transition-fast), background-color var(--transition-fast);
+}
+
+.addDeviceBtn:hover {
+  border-color: var(--color-primary);
+  background-color: var(--color-primary-soft);
+  color: var(--color-primary);
+}
+
+/* Device gallery */
+.gallery {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 32px;
+  padding: 20px 24px;
+  overflow: auto;
+}
+
+/* Individual device mockup wrapper */
+.mockupWrap {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  flex-shrink: 0;
+}
+
+/* Controls above each device */
+.mockupControls {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.deviceSelect {
+  height: 30px;
+  padding: 0 28px 0 10px;
+  border-radius: var(--radius-pill);
+  border: 1.5px solid var(--color-border);
+  background-color: var(--color-surface);
+  color: var(--color-navy);
+  font-size: 11px;
+  font-weight: 700;
+  cursor: pointer;
+  appearance: none;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' fill='none' stroke='%23718096' stroke-width='2' stroke-linecap='round'%3E%3Cpath d='M3 5l3 3 3-3'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 10px center;
+  background-size: 10px;
+}
+
+.removeBtn {
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  border: 1.5px solid var(--color-border);
+  background-color: var(--color-surface);
+  color: var(--color-muted);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  font-size: 14px;
+  line-height: 1;
+  transition: all var(--transition-fast);
+}
+
+.removeBtn:hover {
+  border-color: var(--color-danger);
+  color: var(--color-danger);
+  background-color: var(--color-danger-soft);
+}
+
+/* Hardware phone frame */
+.deviceFrame {
+  position: relative;
+  border-radius: 44px;
+  background-color: #1a1a1e;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.12),
+    0 24px 60px rgba(23, 36, 60, 0.14),
+    inset 0 0 0 2px rgba(255, 255, 255, 0.06);
+  padding: 14px;
+  overflow: hidden;
+}
+
+/* Bezel inner screen clip */
+.deviceScreen {
+  position: relative;
+  border-radius: 32px;
+  overflow: hidden;
+  background-color: var(--color-bg);
+}
+
+/* Status bar */
+.statusBar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 7px 22px 5px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--color-navy);
+  background-color: var(--color-bg);
+  position: sticky;
+  top: 0;
+  z-index: 30;
+}
+
+.statusTime {
+  font-variant-numeric: tabular-nums;
+}
+
+.statusIcons {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+
+/* Notch / Dynamic Island */
+.notch {
+  position: absolute;
+  top: 14px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 100px;
+  height: 28px;
+  border-radius: 20px;
+  background-color: #1a1a1e;
+  z-index: 35;
+}
+
+.notchDot {
+  position: absolute;
+  top: 8px;
+  right: 18px;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background-color: #2a2a30;
+}
+
+/* Home indicator */
+.homeIndicator {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 6px 0 8px;
+  background-color: var(--color-bg);
+}
+
+.homeBar {
+  width: 120px;
+  height: 5px;
+  border-radius: var(--radius-pill);
+  background-color: rgba(23, 36, 60, 0.18);
+}
+
+/* Scrollable app region (between status bar and home indicator) */
+.appViewport {
+  overflow-y: auto;
+  overflow-x: hidden;
+  overscroll-behavior: contain;
+  scroll-behavior: smooth;
+}
+
+/* Scrollbar styling for the viewport */
+.appViewport::-webkit-scrollbar {
+  width: 3px;
+}
+
+.appViewport::-webkit-scrollbar-thumb {
+  background-color: rgba(23, 36, 60, 0.12);
+  border-radius: 8px;
+}
+
+/* Mobile fallback: no shell, full-screen app */
+@media (max-width: 540px) {
+  .canvas {
+    display: none;
+  }
+}
